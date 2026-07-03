@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리 반 수업 타이머</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg1: #1d3557;
+    --bg2: #16283f;
+    --ring: #4dd08a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Jua', 'Gowun Dodum', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    transition: background 0.8s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  h1 {
+    font-size: clamp(1.3rem, 3.5vw, 2rem);
+    letter-spacing: 3px;
+    opacity: 0.9;
+    margin-bottom: 10px;
+  }
+
+  /* ---- ring + time ---- */
+  #ringWrap {
+    position: relative;
+    width: min(62vmin, 480px);
+    height: min(62vmin, 480px);
+  }
+  svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  circle { fill: none; stroke-width: 14; stroke-linecap: round; }
+  #ringBg { stroke: rgba(255,255,255,0.15); }
+  #ringFg {
+    stroke: var(--ring);
+    transition: stroke 0.5s;
+  }
+
+  #timeBox {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  #timeText {
+    font-size: clamp(3.2rem, 14vmin, 7rem);
+    letter-spacing: 4px;
+    line-height: 1;
+    text-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    user-select: none;
+  }
+  #msgText {
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: clamp(0.95rem, 2.6vmin, 1.25rem);
+    opacity: 0.85;
+    min-height: 1.4em;
+  }
+
+  /* ---- presets ---- */
+  #presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 26px;
+    padding: 0 14px;
+  }
+  .preset {
+    font-family: 'Jua', sans-serif;
+    font-size: clamp(1rem, 2.6vw, 1.25rem);
+    padding: 12px 24px;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .preset:hover { background: rgba(255,255,255,0.3); }
+  .preset:active { transform: scale(0.94); }
+  .preset.custom { background: #ffd166; color: #4a3200; }
+
+  /* ---- main controls ---- */
+  #mainCtrls {
+    display: flex;
+    gap: 16px;
+    margin-top: 22px;
+  }
+  .big-btn {
+    font-family: 'Jua', sans-serif;
+    font-size: clamp(1.15rem, 3vw, 1.5rem);
+    padding: 15px 44px;
+    border: none;
+    border-radius: 60px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  #startPauseBtn {
+    background: #4dd08a;
+    color: #0d3a24;
+    box-shadow: 0 7px 0 #2f9a61;
+  }
+  #startPauseBtn.running {
+    background: #ffd166;
+    color: #4a3200;
+    box-shadow: 0 7px 0 #d9a83f;
+  }
+  #resetBtn2 {
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    box-shadow: 0 7px 0 rgba(0,0,0,0.25);
+  }
+  .big-btn:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,0.25) !important; }
+
+  /* ---- bottom bar ---- */
+  #bottomBar {
+    position: absolute;
+    bottom: 16px;
+    display: flex;
+    gap: 20px;
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.95rem;
+  }
+  #bottomBar button {
+    background: rgba(0,0,0,0.25);
+    border: 1.5px solid rgba(255,255,255,0.5);
+    color: #fff;
+    border-radius: 30px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  #bottomBar button:hover { background: rgba(255,255,255,0.15); }
+  #alarmSelect {
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.95rem;
+    background: rgba(0,0,0,0.25);
+    border: 1.5px solid rgba(255,255,255,0.5);
+    color: #fff;
+    border-radius: 30px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  #alarmSelect option { color: #222; }
+
+  /* ---- time's up overlay ---- */
+  #doneOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(224, 82, 82, 0.96);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    z-index: 10;
+    animation: pulseBg 1s ease-in-out infinite;
+  }
+  @keyframes pulseBg {
+    0%,100% { background: rgba(224,82,82,0.96); }
+    50% { background: rgba(178,48,48,0.96); }
+  }
+  #doneOverlay .done-emoji { font-size: clamp(5rem, 18vmin, 9rem); animation: shake 0.6s infinite; }
+  @keyframes shake {
+    0%,100% { transform: rotate(-8deg); }
+    50% { transform: rotate(8deg); }
+  }
+  #doneOverlay h2 { font-size: clamp(2.2rem, 8vmin, 4.5rem); letter-spacing: 4px; }
+  #doneOverlay button {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.3rem;
+    padding: 14px 48px;
+    border: none;
+    border-radius: 60px;
+    background: #fff;
+    color: #b23030;
+    cursor: pointer;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.25);
+  }
+  #doneOverlay button:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+
+  @media (prefers-reduced-motion: reduce) {
+    #doneOverlay, #doneOverlay .done-emoji { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>⏰ 우리 반 수업 타이머</h1>
+
+<div id="ringWrap">
+  <svg viewBox="0 0 200 200">
+    <circle id="ringBg" cx="100" cy="100" r="90"></circle>
+    <circle id="ringFg" cx="100" cy="100" r="90"></circle>
+  </svg>
+  <div id="timeBox">
+    <div id="timeText">05:00</div>
+    <div id="msgText">시간을 고르고 시작을 눌러요</div>
+  </div>
+</div>
+
+<div id="presets">
+  <button class="preset" data-sec="60">1분</button>
+  <button class="preset" data-sec="180">3분</button>
+  <button class="preset" data-sec="300">5분</button>
+  <button class="preset" data-sec="600">10분</button>
+  <button class="preset" data-sec="900">15분</button>
+  <button class="preset" data-sec="1200">20분</button>
+  <button class="preset" data-sec="2400">40분</button>
+  <button class="preset custom" id="customBtn">직접 입력</button>
+</div>
+
+<div id="mainCtrls">
+  <button class="big-btn" id="startPauseBtn">▶ 시작</button>
+  <button class="big-btn" id="resetBtn2">↺ 다시</button>
+</div>
+
+<div id="bottomBar">
+  <button id="soundToggle">🔔 알림음 켜짐</button>
+  <select id="alarmSelect" title="알림음 고르기 (고르면 미리 들려요)">
+    <option value="siren">🚨 삐뽀삐뽀</option>
+    <option value="school">🎵 학교종</option>
+    <option value="chime">🛎️ 딩동댕동</option>
+    <option value="cuckoo">🐦 뻐꾸기</option>
+  </select>
+  <button id="fsBtn">⛶ 전체화면</button>
+</div>
+
+<div id="doneOverlay">
+  <div class="done-emoji">⏰</div>
+  <h2>시간이 다 됐어요!</h2>
+  <button id="doneOk">확인</button>
+</div>
+
+<script>
+(function () {
+  const timeText = document.getElementById('timeText');
+  const msgText = document.getElementById('msgText');
+  const ringFg = document.getElementById('ringFg');
+  const startPauseBtn = document.getElementById('startPauseBtn');
+  const resetBtn = document.getElementById('resetBtn2');
+  const soundToggle = document.getElementById('soundToggle');
+  const fsBtn = document.getElementById('fsBtn');
+  const doneOverlay = document.getElementById('doneOverlay');
+  const doneOk = document.getElementById('doneOk');
+
+  const R = 90;
+  const CIRC = 2 * Math.PI * R;
+  ringFg.style.strokeDasharray = CIRC;
+  ringFg.style.strokeDashoffset = 0;
+
+  let totalSec = 300;
+  let remainMs = totalSec * 1000;
+  let running = false;
+  let lastTick = 0;
+  let rafId = null;
+  let soundOn = true;
+  let audioCtx = null;
+  let tickedSeconds = new Set();
+
+  function fmt(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(s / 60);
+    const ss = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+  }
+
+  function setColors(ratio) {
+    // ratio: remaining fraction 1 → 0
+    let ring, bg1, bg2;
+    if (ratio > 0.5)      { ring = '#4dd08a'; bg1 = '#1d3557'; bg2 = '#16283f'; }
+    else if (ratio > 0.2) { ring = '#ffd166'; bg1 = '#6b5518'; bg2 = '#4a3a0e'; }
+    else                  { ring = '#ff7b6b'; bg1 = '#7a2c2c'; bg2 = '#521c1c'; }
+    document.documentElement.style.setProperty('--ring', ring);
+    document.body.style.setProperty('--bg1', bg1);
+    document.body.style.setProperty('--bg2', bg2);
+  }
+
+  function render() {
+    timeText.textContent = fmt(remainMs);
+    const ratio = totalSec > 0 ? remainMs / (totalSec * 1000) : 0;
+    ringFg.style.strokeDashoffset = CIRC * (1 - ratio);
+    setColors(ratio);
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function tone(freq, dur, when, vol) {
+    const t = audioCtx.currentTime + (when || 0);
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  }
+
+  function countdownBeep() { if (soundOn) tone(880, 0.15, 0, 0.2); }
+
+  let alarmType = 'siren';
+
+  function alarm() {
+    if (!soundOn) return;
+    playAlarm(alarmType);
+  }
+
+  function playAlarm(type) {
+    ensureAudio();
+    if (type === 'siren') {
+      // 삐뽀삐뽀
+      for (let i = 0; i < 4; i++) {
+        tone(988, 0.18, i * 0.55, 0.3);
+        tone(784, 0.18, i * 0.55 + 0.22, 0.3);
+      }
+    } else if (type === 'school') {
+      // 학교종이 땡땡땡: 솔솔라라 솔솔미
+      const G = 784, A = 880, E = 659;
+      const notes = [G, G, A, A, G, G, E];
+      notes.forEach((f, i) => tone(f, 0.32, i * 0.34, 0.28));
+    } else if (type === 'chime') {
+      // 딩동댕동 (방송 차임)
+      const seq = [
+        [1047, 0.0], // 도(높은)
+        [880, 0.45], // 라
+        [932, 0.9],  // 시b 느낌
+        [698, 1.35]  // 파
+      ];
+      seq.forEach(([f, w]) => {
+        tone(f, 0.9, w, 0.25);
+        tone(f * 2, 0.9, w, 0.06); // 배음으로 종소리 느낌
+      });
+    } else if (type === 'cuckoo') {
+      // 뻐꾹 뻐꾹
+      for (let i = 0; i < 3; i++) {
+        tone(740, 0.22, i * 0.8, 0.3);
+        tone(587, 0.3, i * 0.8 + 0.26, 0.3);
+      }
+    }
+  }
+
+  function loop(ts) {
+    if (!running) return;
+    if (!lastTick) lastTick = ts;
+    const dt = ts - lastTick;
+    lastTick = ts;
+    remainMs -= dt;
+
+    // 3-2-1 countdown beeps
+    const secLeft = Math.ceil(remainMs / 1000);
+    if (secLeft <= 3 && secLeft >= 1 && !tickedSeconds.has(secLeft)) {
+      tickedSeconds.add(secLeft);
+      countdownBeep();
+    }
+
+    if (remainMs <= 0) {
+      remainMs = 0;
+      render();
+      finish();
+      return;
+    }
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function finish() {
+    running = false;
+    startPauseBtn.textContent = '▶ 시작';
+    startPauseBtn.classList.remove('running');
+    doneOverlay.style.display = 'flex';
+    alarm();
+  }
+
+  function setTotal(sec) {
+    totalSec = sec;
+    remainMs = sec * 1000;
+    tickedSeconds.clear();
+    msgText.textContent = Math.floor(sec / 60) + '분 ' + (sec % 60 ? sec % 60 + '초' : '') + ' 준비 완료!';
+    render();
+  }
+
+  document.querySelectorAll('.preset[data-sec]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stop();
+      setTotal(Number(btn.dataset.sec));
+    });
+  });
+
+  document.getElementById('customBtn').addEventListener('click', () => {
+    const v = prompt('시간을 입력하세요 (예: 7 → 7분, 1:30 → 1분 30초)');
+    if (!v) return;
+    let sec = 0;
+    if (v.includes(':')) {
+      const [m, s] = v.split(':').map(Number);
+      sec = (m || 0) * 60 + (s || 0);
+    } else {
+      sec = Number(v) * 60;
+    }
+    if (!sec || sec <= 0 || isNaN(sec)) { alert('숫자를 다시 확인해 주세요!'); return; }
+    stop();
+    setTotal(Math.round(sec));
+  });
+
+  function stop() {
+    running = false;
+    lastTick = 0;
+    if (rafId) cancelAnimationFrame(rafId);
+    startPauseBtn.textContent = '▶ 시작';
+    startPauseBtn.classList.remove('running');
+  }
+
+  startPauseBtn.addEventListener('click', () => {
+    ensureAudio();
+    if (running) {
+      stop();
+      msgText.textContent = '잠깐 멈췄어요';
+    } else {
+      if (remainMs <= 0) remainMs = totalSec * 1000;
+      running = true;
+      lastTick = 0;
+      startPauseBtn.textContent = '⏸ 멈춤';
+      startPauseBtn.classList.add('running');
+      msgText.textContent = '집중! 시간이 가고 있어요';
+      rafId = requestAnimationFrame(loop);
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    stop();
+    remainMs = totalSec * 1000;
+    tickedSeconds.clear();
+    msgText.textContent = '처음부터 다시!';
+    render();
+  });
+
+  doneOk.addEventListener('click', () => {
+    doneOverlay.style.display = 'none';
+    remainMs = totalSec * 1000;
+    tickedSeconds.clear();
+    render();
+    msgText.textContent = '시간을 고르고 시작을 눌러요';
+  });
+
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔔 알림음 켜짐' : '🔕 알림음 꺼짐';
+  });
+
+  document.getElementById('alarmSelect').addEventListener('change', (e) => {
+    alarmType = e.target.value;
+    playAlarm(alarmType); // 고르면 바로 미리듣기
+  });
+
+  fsBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  // spacebar = start/pause
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && doneOverlay.style.display !== 'flex') {
+      e.preventDefault();
+      startPauseBtn.click();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

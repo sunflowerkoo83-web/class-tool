@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>컴퓨터실 자리표</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Gowun Dodum', sans-serif;
+    background: #eef2f6;
+    min-height: 100vh;
+    color: #2b3440;
+  }
+
+  header {
+    background: #1d3557;
+    color: #fff;
+    padding: 20px;
+    text-align: center;
+  }
+  header h1 { font-family: 'Jua', sans-serif; font-size: clamp(1.5rem, 4.5vw, 2.2rem); letter-spacing: 2px; }
+
+  /* ---------- toolbar ---------- */
+  #toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 16px;
+    background: #fff;
+    border-bottom: 2px solid #d8e0ea;
+    position: sticky; top: 0; z-index: 5;
+  }
+  .tbtn {
+    font-family: 'Jua', sans-serif;
+    font-size: 0.95rem;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  .tbtn:active { transform: scale(0.95); }
+  #namesBtn { background: #3d5a80; color: #fff; box-shadow: 0 3px 0 #2b4160; }
+  #shuffleBtn { background: #e07a5f; color: #fff; box-shadow: 0 3px 0 #b55a42; }
+  #brokenModeBtn { background: #fff; color: #b55a42; border: 2px solid #e07a5f; }
+  #brokenModeBtn.on { background: #e07a5f; color: #fff; }
+  .tbtn.ghost { background: transparent; border: 2px solid #b9c6d6; color: #55677e; font-family: 'Gowun Dodum', sans-serif; font-size: 0.88rem; padding: 8px 15px; }
+
+  /* class selector */
+  #classCtrl {
+    display: flex; align-items: center; gap: 6px;
+    background: #fff3ec;
+    border: 2px solid #e07a5f;
+    border-radius: 30px;
+    padding: 5px 8px 5px 14px;
+  }
+  #classCtrl .label { font-family: 'Jua', sans-serif; color: #b55a42; font-size: 0.95rem; }
+  #classSelect {
+    font-family: 'Jua', sans-serif;
+    font-size: 1rem;
+    color: #2b3440;
+    border: none;
+    background: transparent;
+    outline: none;
+    cursor: pointer;
+    padding: 4px 2px;
+  }
+  #classCtrl .cbtn {
+    border: none;
+    background: #fff;
+    border-radius: 50%;
+    width: 30px; height: 30px;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  #classCtrl .cbtn:hover { background: #ffe1d4; }
+
+  #sizeCtrl {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.9rem; color: #55677e;
+    background: #f2f6fa; border-radius: 30px; padding: 7px 14px;
+  }
+  #sizeCtrl input {
+    width: 44px; text-align: center;
+    font-family: 'Gowun Dodum', sans-serif; font-size: 0.95rem;
+    border: 1.5px solid #b9c6d6; border-radius: 8px; padding: 4px;
+  }
+
+  #hint {
+    text-align: center;
+    font-size: 0.88rem;
+    color: #7a8a9d;
+    padding: 10px 16px 0;
+  }
+
+  /* ---------- room ---------- */
+  #room {
+    max-width: 1100px;
+    margin: 14px auto 40px;
+    padding: 0 18px;
+  }
+  #roomTitle {
+    text-align: center;
+    font-family: 'Jua', sans-serif;
+    font-size: 1.15rem;
+    color: #3d5a80;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+  #board {
+    background: #2e4a3d;
+    color: #d8ead8;
+    font-family: 'Jua', sans-serif;
+    letter-spacing: 6px;
+    text-align: center;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 24px;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.25);
+  }
+
+  #seatGrid {
+    display: grid;
+    gap: 14px;
+  }
+  .seat {
+    background: #fff;
+    border: 2.5px solid #c7d3e0;
+    border-radius: 14px;
+    padding: 10px 6px 12px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+    user-select: none;
+    min-height: 86px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .seat:hover { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(40,60,90,0.12); }
+  .seat .num {
+    position: absolute;
+    top: 6px; left: 9px;
+    font-size: 0.7rem;
+    color: #9fb0c2;
+  }
+  .seat .icon { font-size: 1.5rem; line-height: 1; }
+  .seat .name {
+    font-family: 'Jua', sans-serif;
+    font-size: clamp(0.85rem, 1.9vw, 1.1rem);
+    color: #21496b;
+    word-break: keep-all;
+  }
+  .seat.empty .name { color: #b3c1d1; font-family: 'Gowun Dodum', sans-serif; font-size: 0.8rem; }
+  .seat.selected {
+    border-color: #e07a5f;
+    box-shadow: 0 0 0 4px rgba(224,122,95,0.25);
+  }
+  .seat.broken {
+    background: #fdecea;
+    border-color: #e6a5a5;
+    cursor: not-allowed;
+  }
+  .seat.broken .name { color: #c0392b; font-size: 0.85rem; }
+
+  /* ---------- name modal ---------- */
+  #modalBg {
+    position: fixed; inset: 0;
+    background: rgba(20,30,45,0.55);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 20; padding: 16px;
+  }
+  #modal {
+    background: #fff;
+    border-radius: 18px;
+    padding: 26px;
+    width: min(440px, 100%);
+  }
+  #modal h2 { font-family: 'Jua', sans-serif; margin-bottom: 6px; }
+  #modal p { font-size: 0.85rem; color: #7a8a9d; margin-bottom: 12px; line-height: 1.5; }
+  #nameArea {
+    width: 100%;
+    min-height: 180px;
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 1rem;
+    border: 2px solid #c7d3e0;
+    border-radius: 12px;
+    padding: 12px;
+    resize: vertical;
+    outline: none;
+  }
+  #nameArea:focus { border-color: #3d5a80; }
+  #modalBtns { display: flex; gap: 10px; margin-top: 16px; }
+  #modalBtns button {
+    flex: 1;
+    font-family: 'Jua', sans-serif;
+    font-size: 1rem;
+    padding: 11px 0;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+  }
+  #applyNames { background: #3d5a80; color: #fff; box-shadow: 0 3px 0 #2b4160; }
+  #closeModal { background: #e6ecf2; color: #55677e; }
+
+  /* ---------- print ---------- */
+  @media print {
+    header, #toolbar, #hint { display: none; }
+    body { background: #fff; }
+    .seat { break-inside: avoid; }
+  }
+
+  /* ---------- fullscreen fit ---------- */
+  body.fs header, body.fs #toolbar, body.fs #hint { display: none; }
+  body.fs {
+    overflow: hidden;
+    background: #eef2f6;
+  }
+  body.fs #room {
+    max-width: none;
+    height: 100vh;
+    margin: 0;
+    padding: 14px 20px 18px;
+    display: flex;
+    flex-direction: column;
+  }
+  body.fs #roomTitle { font-size: clamp(1.2rem, 3vmin, 2rem); margin-bottom: 8px; flex-shrink: 0; }
+  body.fs #board {
+    margin-bottom: 14px;
+    font-size: clamp(1rem, 2.4vmin, 1.5rem);
+    flex-shrink: 0;
+  }
+  body.fs #seatGrid {
+    flex: 1;
+    min-height: 0;
+  }
+  body.fs .seat {
+    min-height: 0;
+    padding: 4px;
+  }
+  body.fs .seat .icon { font-size: clamp(1.2rem, 4.5vmin, 3rem); }
+  body.fs .seat .name { font-size: clamp(0.9rem, 3.2vmin, 2rem); }
+  body.fs .seat .num { font-size: clamp(0.65rem, 1.6vmin, 1rem); }
+  #fsExit {
+    display: none;
+    position: fixed;
+    top: 14px; right: 16px;
+    z-index: 50;
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.9rem;
+    background: rgba(29,53,87,0.85);
+    color: #fff;
+    border: none;
+    border-radius: 30px;
+    padding: 9px 18px;
+    cursor: pointer;
+    opacity: 0.35;
+    transition: opacity 0.2s;
+  }
+  #fsExit:hover { opacity: 1; }
+  body.fs #fsExit { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🖥️ 컴퓨터실 자리표</h1>
+</header>
+
+<div id="toolbar">
+  <div id="classCtrl">
+    <span class="label">반</span>
+    <select id="classSelect"></select>
+    <button class="cbtn" id="addClassBtn" title="반 추가">＋</button>
+    <button class="cbtn" id="renameClassBtn" title="반 이름 바꾸기">✏️</button>
+    <button class="cbtn" id="delClassBtn" title="반 삭제">🗑️</button>
+  </div>
+  <button class="tbtn" id="namesBtn">👥 학생 명단</button>
+  <button class="tbtn" id="shuffleBtn">🎲 랜덤 배치</button>
+  <button class="tbtn" id="brokenModeBtn">🔧 고장 표시</button>
+  <div id="sizeCtrl">
+    <span>줄</span><input type="number" id="rowsInput" min="1" max="10" value="4">
+    <span>× 칸</span><input type="number" id="colsInput" min="1" max="10" value="6">
+  </div>
+  <button class="tbtn ghost" id="clearBtn">비우기</button>
+  <button class="tbtn ghost" id="printBtn">🖨️ 인쇄</button>
+  <button class="tbtn ghost" id="fsBtn">⛶ 전체화면</button>
+</div>
+
+<div id="hint">자리 두 개를 차례로 클릭하면 서로 바꿀 수 있어요 · 🔧 고장 표시는 모든 반에 함께 적용돼요 (같은 컴퓨터실이니까요!)</div>
+
+<div id="room">
+  <div id="roomTitle"></div>
+  <div id="board">칠 판 · 교 사 석</div>
+  <div id="seatGrid"></div>
+</div>
+
+<button id="fsExit">✕ 전체화면 나가기 (Esc)</button>
+
+<div id="modalBg">
+  <div id="modal">
+    <h2 id="modalHead">👥 학생 명단 입력</h2>
+    <p>한 줄에 한 명씩, 또는 쉼표(,)로 구분해서 붙여넣으세요.<br>입력 후 <b>🎲 랜덤 배치</b>를 누르면 자리가 정해져요!</p>
+    <textarea id="nameArea" placeholder="김하늘
+이도윤
+박서준
+..."></textarea>
+    <div id="modalBtns">
+      <button id="closeModal">닫기</button>
+      <button id="applyNames">명단 저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORE_KEY = 'labSeatChartV2';
+  const OLD_KEY = 'labSeatChart';
+  const seatGrid = document.getElementById('seatGrid');
+  const rowsInput = document.getElementById('rowsInput');
+  const colsInput = document.getElementById('colsInput');
+  const brokenModeBtn = document.getElementById('brokenModeBtn');
+  const classSelect = document.getElementById('classSelect');
+  const roomTitle = document.getElementById('roomTitle');
+
+  // 공용: rows, cols, broken / 반별: names, assign
+  let data = {
+    rows: 4,
+    cols: 6,
+    broken: [],
+    classes: [{ id: 'c1', name: '1반', names: [], assign: [] }],
+    currentId: 'c1'
+  };
+  let brokenMode = false;
+  let selectedIdx = null;
+
+  function cur() {
+    return data.classes.find(c => c.id === data.currentId) || data.classes[0];
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        data = JSON.parse(raw);
+      } else {
+        // 이전 버전(한 반) 데이터가 있으면 옮겨오기
+        const old = localStorage.getItem(OLD_KEY);
+        if (old) {
+          const o = JSON.parse(old);
+          data.rows = o.rows || 4;
+          data.cols = o.cols || 6;
+          data.broken = (o.seats || []).map(s => !!s.broken);
+          data.classes[0].names = o.names || [];
+          data.classes[0].assign = (o.seats || []).map(s => s.name || '');
+        }
+      }
+    } catch (e) {}
+    if (!data.classes || data.classes.length === 0) {
+      data.classes = [{ id: 'c1', name: '1반', names: [], assign: [] }];
+      data.currentId = 'c1';
+    }
+    rowsInput.value = data.rows;
+    colsInput.value = data.cols;
+    ensureLen();
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function ensureLen() {
+    const total = data.rows * data.cols;
+    while (data.broken.length < total) data.broken.push(false);
+    data.broken.length = total;
+    data.classes.forEach(c => {
+      while (c.assign.length < total) c.assign.push('');
+      c.assign.length = total;
+    });
+  }
+
+  function esc(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  // ---- render ----
+  function renderClassSelect() {
+    classSelect.innerHTML = '';
+    data.classes.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.name;
+      classSelect.appendChild(opt);
+    });
+    classSelect.value = data.currentId;
+  }
+
+  function render() {
+    ensureLen();
+    const c = cur();
+    roomTitle.textContent = '📌 ' + c.name + ' 자리표';
+    seatGrid.style.gridTemplateColumns = `repeat(${data.cols}, 1fr)`;
+    seatGrid.style.gridTemplateRows = document.body.classList.contains('fs')
+      ? `repeat(${data.rows}, 1fr)` : '';
+    seatGrid.innerHTML = '';
+    c.assign.forEach((name, i) => {
+      const r = Math.floor(i / data.cols);
+      const col = i % data.cols;
+      const seatNum = col * data.rows + r + 1; // 세로 방향 번호
+      const broken = data.broken[i];
+      const div = document.createElement('div');
+      div.className = 'seat' + (broken ? ' broken' : (name ? '' : ' empty')) + (selectedIdx === i ? ' selected' : '');
+      div.dataset.idx = i;
+      div.innerHTML = `
+        <span class="num">${seatNum}</span>
+        <span class="icon">${broken ? '🚫' : '🖥️'}</span>
+        <span class="name">${broken ? '고장' : (esc(name) || '빈 자리')}</span>`;
+      seatGrid.appendChild(div);
+    });
+  }
+
+  // ---- seat clicks ----
+  seatGrid.addEventListener('click', (e) => {
+    const el = e.target.closest('.seat');
+    if (!el) return;
+    const idx = Number(el.dataset.idx);
+    const c = cur();
+
+    if (brokenMode) {
+      data.broken[idx] = !data.broken[idx];
+      if (data.broken[idx]) {
+        // 고장난 자리에 앉아있던 학생을 각 반에서 빈 자리로 이동
+        data.classes.forEach(cls => {
+          if (cls.assign[idx]) {
+            const emptyIdx = cls.assign.findIndex((n, k) => !n && !data.broken[k]);
+            if (emptyIdx >= 0) cls.assign[emptyIdx] = cls.assign[idx];
+            cls.assign[idx] = '';
+          }
+        });
+      }
+      save(); render();
+      return;
+    }
+
+    if (data.broken[idx]) return;
+
+    if (selectedIdx === null) {
+      selectedIdx = idx;
+    } else if (selectedIdx === idx) {
+      selectedIdx = null;
+    } else {
+      [c.assign[selectedIdx], c.assign[idx]] = [c.assign[idx], c.assign[selectedIdx]];
+      selectedIdx = null;
+      save();
+    }
+    render();
+  });
+
+  brokenModeBtn.addEventListener('click', () => {
+    brokenMode = !brokenMode;
+    brokenModeBtn.classList.toggle('on', brokenMode);
+    brokenModeBtn.textContent = brokenMode ? '🔧 고장 표시 중 (끄려면 클릭)' : '🔧 고장 표시';
+    selectedIdx = null;
+    render();
+  });
+
+  // ---- class management ----
+  classSelect.addEventListener('change', () => {
+    data.currentId = classSelect.value;
+    selectedIdx = null;
+    save(); render();
+  });
+
+  document.getElementById('addClassBtn').addEventListener('click', () => {
+    const name = prompt('새 반 이름을 입력하세요 (예: 3-2, 화요일반)');
+    if (!name || !name.trim()) return;
+    const id = 'c' + Date.now();
+    data.classes.push({ id, name: name.trim(), names: [], assign: [] });
+    data.currentId = id;
+    ensureLen();
+    save(); renderClassSelect(); render();
+  });
+
+  document.getElementById('renameClassBtn').addEventListener('click', () => {
+    const c = cur();
+    const name = prompt('반 이름을 바꿔주세요', c.name);
+    if (!name || !name.trim()) return;
+    c.name = name.trim();
+    save(); renderClassSelect(); render();
+  });
+
+  document.getElementById('delClassBtn').addEventListener('click', () => {
+    if (data.classes.length <= 1) {
+      alert('반이 하나뿐이라 삭제할 수 없어요!');
+      return;
+    }
+    const c = cur();
+    if (!confirm('"' + c.name + '" 반을 삭제할까요? 명단과 자리 배치가 모두 지워져요.')) return;
+    data.classes = data.classes.filter(x => x.id !== c.id);
+    data.currentId = data.classes[0].id;
+    save(); renderClassSelect(); render();
+  });
+
+  // ---- size ----
+  function resize() {
+    data.rows = Math.max(1, Math.min(10, Number(rowsInput.value) || 4));
+    data.cols = Math.max(1, Math.min(10, Number(colsInput.value) || 6));
+    rowsInput.value = data.rows;
+    colsInput.value = data.cols;
+    ensureLen();
+    save(); render();
+  }
+  rowsInput.addEventListener('change', resize);
+  colsInput.addEventListener('change', resize);
+
+  // ---- names modal ----
+  const modalBg = document.getElementById('modalBg');
+  document.getElementById('namesBtn').addEventListener('click', () => {
+    document.getElementById('modalHead').textContent = '👥 ' + cur().name + ' 학생 명단';
+    document.getElementById('nameArea').value = cur().names.join('\n');
+    modalBg.style.display = 'flex';
+  });
+  document.getElementById('closeModal').addEventListener('click', () => modalBg.style.display = 'none');
+  modalBg.addEventListener('click', (e) => { if (e.target === modalBg) modalBg.style.display = 'none'; });
+
+  document.getElementById('applyNames').addEventListener('click', () => {
+    const raw = document.getElementById('nameArea').value;
+    cur().names = raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+    save();
+    modalBg.style.display = 'none';
+    alert(cur().name + ' 명단 ' + cur().names.length + '명 저장 완료! 이제 🎲 랜덤 배치를 눌러 보세요.');
+  });
+
+  // ---- shuffle ----
+  document.getElementById('shuffleBtn').addEventListener('click', () => {
+    const c = cur();
+    if (c.names.length === 0) {
+      alert('먼저 👥 학생 명단을 입력해 주세요! (현재 반: ' + c.name + ')');
+      return;
+    }
+    const usable = data.broken.map((b, i) => !b ? i : -1).filter(i => i >= 0);
+    if (c.names.length > usable.length) {
+      alert('학생 수(' + c.names.length + '명)가 사용 가능한 자리(' + usable.length + '개)보다 많아요!\n줄×칸을 늘리거나 고장 표시를 확인해 주세요.');
+      return;
+    }
+    c.assign = c.assign.map(() => '');
+    const shuffled = [...c.names];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const seats = [...usable];
+    for (let i = seats.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [seats[i], seats[j]] = [seats[j], seats[i]];
+    }
+    shuffled.forEach((name, k) => { c.assign[seats[k]] = name; });
+    selectedIdx = null;
+    save(); render();
+  });
+
+  // ---- clear ----
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    const c = cur();
+    if (!confirm(c.name + '의 자리를 모두 비울까요? (명단과 고장 표시는 유지돼요)')) return;
+    c.assign = c.assign.map(() => '');
+    selectedIdx = null;
+    save(); render();
+  });
+
+  // ---- print & fullscreen ----
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('fsBtn').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen();
+  });
+  document.getElementById('fsExit').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    document.body.classList.toggle('fs', !!document.fullscreenElement);
+    render();
+  });
+
+  load();
+  renderClassSelect();
+  render();
+})();
+</script>
+</body>
+</html>

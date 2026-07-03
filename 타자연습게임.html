@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>타자 연습 게임</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Jua', 'Gowun Dodum', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0e1b3d 0%, #1d3557 55%, #2a5079 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    font-size: clamp(0.95rem, 2.6vw, 1.2rem);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hud-item {
+    background: rgba(255,255,255,0.12);
+    border-radius: 30px;
+    padding: 7px 18px;
+    letter-spacing: 1px;
+  }
+  #comboBadge {
+    background: #ffd166;
+    color: #4a3200;
+    display: none;
+  }
+
+  /* ---------- play field ---------- */
+  #field {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  .word {
+    position: absolute;
+    font-size: clamp(1.2rem, 3.4vw, 1.7rem);
+    letter-spacing: 2px;
+    background: rgba(255,255,255,0.95);
+    color: #1d3557;
+    padding: 8px 18px;
+    border-radius: 30px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    white-space: nowrap;
+    user-select: none;
+  }
+  .word.danger { background: #ffb3a7; color: #7a1c10; }
+  .word.pop {
+    animation: popAway 0.35s ease-out forwards;
+  }
+  @keyframes popAway {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.9); opacity: 0; }
+  }
+  .floatScore {
+    position: absolute;
+    font-size: 1.2rem;
+    color: #ffd166;
+    animation: floatUp 0.8s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-50px); opacity: 0; }
+  }
+
+  #ground {
+    height: 10px;
+    background: repeating-linear-gradient(90deg, #e07a5f 0 26px, #ffd166 26px 52px);
+  }
+
+  /* ---------- input ---------- */
+  #inputBar {
+    display: flex;
+    gap: 10px;
+    padding: 14px 16px 18px;
+    background: rgba(0,0,0,0.3);
+    justify-content: center;
+  }
+  #typeInput {
+    width: min(420px, 70vw);
+    font-family: 'Jua', sans-serif;
+    font-size: 1.4rem;
+    text-align: center;
+    padding: 12px 20px;
+    border: 3px solid #ffd166;
+    border-radius: 40px;
+    outline: none;
+    background: #fff;
+    color: #1d3557;
+    letter-spacing: 2px;
+  }
+  #inputBar .enterHint {
+    align-self: center;
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.85rem;
+    opacity: 0.7;
+  }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 18, 40, 0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 20;
+    text-align: center;
+    padding: 20px;
+  }
+  .overlay h1 { font-size: clamp(2rem, 7vw, 3.2rem); letter-spacing: 3px; }
+  .overlay p { font-family: 'Gowun Dodum', sans-serif; opacity: 0.85; line-height: 1.7; }
+  .overlay .big-emoji { font-size: clamp(3.5rem, 12vw, 6rem); }
+  .overlay button {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.3rem;
+    padding: 15px 50px;
+    border: none;
+    border-radius: 60px;
+    background: #ffd166;
+    color: #4a3200;
+    cursor: pointer;
+    box-shadow: 0 7px 0 #d9a83f;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .overlay button:active { transform: translateY(5px); box-shadow: 0 2px 0 #d9a83f; }
+  .diff-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .lang-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 4px; }
+  .lang-btn {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.1rem;
+    padding: 12px 30px;
+    border: 3px solid rgba(255,255,255,0.4);
+    border-radius: 50px;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .lang-btn.on {
+    background: #fff;
+    color: #1d3557;
+    border-color: #fff;
+    box-shadow: 0 0 0 4px rgba(255,209,102,0.5);
+  }
+  .diff-row button { font-size: 1.05rem; padding: 12px 26px; }
+  .diff-row button.easy { background: #7fd39a; box-shadow: 0 6px 0 #4a9a66; color: #0d3a24; }
+  .diff-row button.normal { background: #ffd166; box-shadow: 0 6px 0 #d9a83f; }
+  .diff-row button.hard { background: #ff8f7a; box-shadow: 0 6px 0 #c4614e; color: #5c150a; }
+  #finalStats {
+    background: rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 16px 30px;
+    font-size: 1.1rem;
+    line-height: 2;
+  }
+  #finalStats b { color: #ffd166; }
+  #goTitle { display: none; }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <span class="hud-item">점수 <b id="score">0</b></span>
+  <span class="hud-item" id="comboBadge">🔥 콤보 x<b id="combo">0</b></span>
+  <span class="hud-item">단계 <b id="level">1</b></span>
+  <span class="hud-item" id="lives">❤️❤️❤️</span>
+  <span class="hud-item">🏆 최고 <b id="best">0</b></span>
+</div>
+
+<div id="field"></div>
+<div id="ground"></div>
+
+<div id="inputBar">
+  <input type="text" id="typeInput" placeholder="낱말을 입력!" autocomplete="off">
+  <span class="enterHint">Enter ↵</span>
+</div>
+
+<!-- start overlay -->
+<div class="overlay" id="startOverlay">
+  <div class="big-emoji">⌨️</div>
+  <h1>타자 연습 게임</h1>
+  <p>하늘에서 떨어지는 낱말을 바닥에 닿기 전에 입력하세요!<br>낱말을 다 쓰고 <b>Enter</b>를 누르면 펑! 하고 사라져요.</p>
+  <p style="font-family:'Jua',sans-serif; opacity:1">언어와 난이도를 골라 시작!</p>
+  <div class="lang-row">
+    <button class="lang-btn on" data-lang="ko">🇰🇷 한글</button>
+    <button class="lang-btn" data-lang="en">🇺🇸 영어</button>
+  </div>
+  <div class="diff-row">
+    <button class="easy" data-diff="0">🌱 쉬움</button>
+    <button class="normal" data-diff="1">🌿 보통</button>
+    <button class="hard" data-diff="2">🌳 어려움</button>
+  </div>
+</div>
+
+<!-- game over overlay -->
+<div class="overlay" id="overOverlay" style="display:none">
+  <div class="big-emoji" id="goEmoji">💥</div>
+  <h1 id="goTitle2">게임 끝!</h1>
+  <div id="finalStats"></div>
+  <button id="retryBtn">다시 하기!</button>
+</div>
+
+<script>
+(function () {
+  const WORD_SETS = {
+    ko: [
+      // 쉬움: 두 글자
+      ['사과','나무','학교','친구','바다','하늘','구름','연필','책상','의자','토끼','거북','수박','포도','우유','치즈','공책','가방','안경','시계','노래','그림','축구','피자','라면','김밥','떡국','눈물','웃음','바람'],
+      // 보통: 세 글자
+      ['강아지','고양이','병아리','코끼리','호랑이','무지개','컴퓨터','아이스','바나나','딸기잼','도서관','운동장','놀이터','선생님','지우개','색연필','샌드위치','솜사탕','눈사람','보름달','개구리','다람쥐','문어발','청소기','냉장고','세탁기','텔레비전','비행기','자전거','기차역'],
+      // 어려움: 긴 낱말/구절
+      ['아이스크림','초등학교','컴퓨터교실','바이브코딩','프로그래밍','인공지능','대한민국','태권도장','슈퍼마켓','미끄럼틀','헬리콥터','브로콜리','마라톤경주','도전정신','우리는최고','타자왕도전','반짝반짝별','신나는수업','방과후교실','상상력폭발']
+    ],
+    en: [
+      // 쉬움: 짧은 단어
+      ['cat','dog','sun','sky','red','run','egg','cup','hat','box','bee','ant','car','bus','map','pen','pig','fox','owl','ice','jam','key','leg','net','toy','zoo','arm','bag','cow','day'],
+      // 보통: 5~6글자
+      ['apple','happy','school','friend','tiger','robot','pizza','candy','music','smile','water','cloud','grape','mouse','house','pencil','rabbit','banana','yellow','purple','monkey','flower','rocket','winter','summer','soccer','bridge','orange','circle','dragon'],
+      // 어려움: 긴 단어
+      ['computer','elephant','birthday','rainbow','chocolate','dinosaur','butterfly','airplane','hamburger','adventure','wonderful','keyboard','sandwich','triangle','vacation','universe','question','mountain','favorite','together']
+    ]
+  };
+
+  const field = document.getElementById('field');
+  const input = document.getElementById('typeInput');
+  const scoreEl = document.getElementById('score');
+  const levelEl = document.getElementById('level');
+  const livesEl = document.getElementById('lives');
+  const bestEl = document.getElementById('best');
+  const comboBadge = document.getElementById('comboBadge');
+  const comboEl = document.getElementById('combo');
+
+  let words = [];       // { el, text, x, y, speed }
+  let running = false;
+  let score = 0, lives = 3, level = 1, combo = 0, cleared = 0;
+  let diff = 0;
+  let lang = 'ko';
+  let spawnTimer = 0;
+  let lastTs = 0;
+  let best = 0;
+  let audioCtx = null;
+
+  // 언어 선택
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lang = btn.dataset.lang;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('on', b === btn));
+    });
+  });
+
+  try { best = Number(localStorage.getItem('typingBest_' + location.pathname) || 0); } catch (e) {}
+  bestEl.textContent = best;
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(freq, dur, when, vol, type) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + (when || 0);
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.2, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur);
+  }
+  const popSound = () => { tone(700, 0.08, 0, 0.18, 'triangle'); tone(1100, 0.12, 0.05, 0.15, 'triangle'); };
+  const missSound = () => tone(180, 0.35, 0, 0.25, 'sawtooth');
+  const levelSound = () => { tone(660, 0.12, 0, 0.2); tone(880, 0.12, 0.12, 0.2); tone(1100, 0.2, 0.24, 0.2); };
+
+  // ---- spawn ----
+  function spawnWord() {
+    const list = WORD_SETS[lang][diff];
+    const text = list[Math.floor(Math.random() * list.length)];
+    if (words.some(w => w.text === text)) return; // 같은 낱말 중복 방지
+    const el = document.createElement('div');
+    el.className = 'word';
+    el.textContent = text;
+    field.appendChild(el);
+    const maxX = Math.max(10, field.clientWidth - el.offsetWidth - 10);
+    const x = 10 + Math.random() * maxX;
+    const baseSpeed = 28 + level * 7; // px per second
+    const speed = baseSpeed * (0.85 + Math.random() * 0.3);
+    el.style.left = x + 'px';
+    el.style.top = '-50px';
+    words.push({ el, text, x, y: -50, speed });
+  }
+
+  // ---- game loop ----
+  function loop(ts) {
+    if (!running) return;
+    if (!lastTs) lastTs = ts;
+    const dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+
+    // spawn
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnWord();
+      const interval = Math.max(1.1, 3.4 - level * 0.25);
+      spawnTimer = interval * (0.8 + Math.random() * 0.4);
+    }
+
+    // move
+    const limit = field.clientHeight - 44;
+    for (let i = words.length - 1; i >= 0; i--) {
+      const w = words[i];
+      w.y += w.speed * dt;
+      w.el.style.top = w.y + 'px';
+      if (w.y > limit * 0.72) w.el.classList.add('danger');
+      if (w.y >= limit) {
+        // 바닥에 닿음!
+        w.el.remove();
+        words.splice(i, 1);
+        loseLife();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function loseLife() {
+    lives--;
+    combo = 0;
+    updateHud();
+    missSound();
+    field.style.animation = 'none';
+    void field.offsetWidth;
+    if (lives <= 0) gameOver();
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score;
+    levelEl.textContent = level;
+    livesEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+    if (combo >= 3) {
+      comboBadge.style.display = '';
+      comboEl.textContent = combo;
+    } else {
+      comboBadge.style.display = 'none';
+    }
+  }
+
+  // ---- input ----
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    const typed = input.value.trim();
+    input.value = '';
+    if (!typed || !running) return;
+
+    const idx = words.findIndex(w =>
+      lang === 'en'
+        ? w.text.toLowerCase() === typed.toLowerCase()
+        : w.text === typed
+    );
+    if (idx >= 0) {
+      const w = words[idx];
+      combo++;
+      cleared++;
+      const gain = typed.length * 10 + (combo >= 3 ? combo * 5 : 0);
+      score += gain;
+
+      // 점수 이펙트
+      const fs = document.createElement('div');
+      fs.className = 'floatScore';
+      fs.textContent = '+' + gain;
+      fs.style.left = w.x + 'px';
+      fs.style.top = w.y + 'px';
+      field.appendChild(fs);
+      setTimeout(() => fs.remove(), 800);
+
+      w.el.classList.add('pop');
+      const elRef = w.el;
+      setTimeout(() => elRef.remove(), 350);
+      words.splice(idx, 1);
+      popSound();
+
+      // 레벨업: 8개 처리마다
+      if (cleared % 8 === 0) {
+        level++;
+        levelSound();
+      }
+      updateHud();
+    } else {
+      // 오타
+      combo = 0;
+      updateHud();
+      tone(240, 0.12, 0, 0.15, 'square');
+    }
+  });
+
+  // 필드 클릭해도 입력창 포커스 유지
+  document.addEventListener('click', () => { if (running) input.focus(); });
+
+  // ---- start / game over ----
+  const startOverlay = document.getElementById('startOverlay');
+  const overOverlay = document.getElementById('overOverlay');
+
+  document.querySelectorAll('#startOverlay .diff-row button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      diff = Number(btn.dataset.diff);
+      startGame();
+    });
+  });
+
+  function startGame() {
+    ensureAudio();
+    words.forEach(w => w.el.remove());
+    words = [];
+    score = 0; lives = 3; level = 1; combo = 0; cleared = 0;
+    spawnTimer = 0.5;
+    lastTs = 0;
+    input.placeholder = lang === 'en' ? 'Type the word!' : '낱말을 입력!';
+    updateHud();
+    startOverlay.style.display = 'none';
+    overOverlay.style.display = 'none';
+    running = true;
+    input.value = '';
+    input.focus();
+    requestAnimationFrame(loop);
+  }
+
+  function gameOver() {
+    running = false;
+    words.forEach(w => w.el.remove());
+    words = [];
+    const isBest = score > best;
+    if (isBest) {
+      best = score;
+      try { localStorage.setItem('typingBest_' + location.pathname, String(best)); } catch (e) {}
+      bestEl.textContent = best;
+    }
+    document.getElementById('goEmoji').textContent = isBest ? '🏆' : '💥';
+    document.getElementById('goTitle2').textContent = isBest ? '신기록 달성!' : '게임 끝!';
+    document.getElementById('finalStats').innerHTML =
+      '점수: <b>' + score + '점</b><br>' +
+      '없앤 낱말: <b>' + cleared + '개</b> · 도달 단계: <b>' + level + '단계</b><br>' +
+      '🏆 최고 기록: <b>' + best + '점</b>';
+    overOverlay.style.display = 'flex';
+  }
+
+  document.getElementById('retryBtn').addEventListener('click', () => {
+    overOverlay.style.display = 'none';
+    startOverlay.style.display = 'flex';
+  });
+})();
+</script>
+</body>
+</html>

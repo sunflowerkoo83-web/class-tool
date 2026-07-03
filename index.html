@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리 반 수업 도구 모음</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Gowun Dodum', sans-serif;
+    background: #f4f6f9;
+    min-height: 100vh;
+    color: #2b3440;
+  }
+
+  /* ---------- hero ---------- */
+  #hero {
+    background: linear-gradient(150deg, #1d3557 0%, #2a5079 60%, #3d5a80 100%);
+    color: #fff;
+    text-align: center;
+    padding: 54px 20px 66px;
+    position: relative;
+    overflow: hidden;
+  }
+  #hero::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 40px;
+    background: #f4f6f9;
+    border-radius: 100% 100% 0 0;
+  }
+  #hero .emoji-line {
+    font-size: 1.8rem;
+    letter-spacing: 12px;
+    margin-bottom: 14px;
+  }
+  #hero h1 {
+    font-family: 'Jua', sans-serif;
+    font-size: clamp(1.9rem, 6vw, 3rem);
+    letter-spacing: 3px;
+  }
+  #hero p {
+    margin-top: 12px;
+    opacity: 0.85;
+    font-size: clamp(0.95rem, 2.6vw, 1.1rem);
+  }
+  #dateLine {
+    display: inline-block;
+    margin-top: 18px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 30px;
+    padding: 8px 22px;
+    font-family: 'Jua', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 1px;
+  }
+
+  /* ---------- grid ---------- */
+  main {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 10px 18px 60px;
+  }
+  .section-title {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.15rem;
+    color: #55677e;
+    margin: 28px 0 14px;
+    letter-spacing: 1px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .tool {
+    background: #fff;
+    border-radius: 18px;
+    padding: 24px 20px 20px;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 3px 0 #dfe5ec, 0 8px 18px rgba(50,70,100,0.07);
+    border-top: 7px solid var(--c);
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+  }
+  .tool:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 3px 0 #dfe5ec, 0 16px 30px rgba(50,70,100,0.14);
+  }
+  .tool .icon { font-size: 2.4rem; line-height: 1; }
+  .tool .name {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.25rem;
+    color: #1d3557;
+  }
+  .tool .desc {
+    font-size: 0.88rem;
+    color: #7a8a9d;
+    line-height: 1.55;
+    flex: 1;
+    word-break: keep-all;
+  }
+  .tool .go {
+    font-family: 'Jua', sans-serif;
+    font-size: 0.9rem;
+    color: var(--c);
+    margin-top: 4px;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 0.82rem;
+    color: #a3aebc;
+    padding: 20px 16px 40px;
+    line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+
+<div id="hero">
+  <div class="emoji-line">🖥️ ✏️ 🎨 ⏰</div>
+  <h1>우리 반 수업 도구 모음</h1>
+  <p>컴퓨터 수업에 필요한 도구를 한곳에 모았어요</p>
+  <div id="dateLine"></div>
+</div>
+
+<main>
+  <div class="section-title">🎓 수업 진행</div>
+  <div class="grid">
+    <a class="tool" href="미션보드.html" style="--c:#2a9d8f">
+      <span class="icon">📋</span>
+      <span class="name">오늘의 미션 보드</span>
+      <span class="desc">차시별 할 일을 큰 화면에 띄우고 하나씩 완료 체크</span>
+      <span class="go">열기 →</span>
+    </a>
+    <a class="tool" href="수업타이머.html" style="--c:#4dd08a">
+      <span class="icon">⏰</span>
+      <span class="name">수업 타이머</span>
+      <span class="desc">활동 시간을 크게 표시, 끝나면 알림음이 울려요</span>
+      <span class="go">열기 →</span>
+    </a>
+    <a class="tool" href="소음측정기.html" style="--c:#e05252">
+      <span class="icon">🎤</span>
+      <span class="name">소음 측정기</span>
+      <span class="desc">교실이 시끄러우면 화면이 빨갛게! 경고 횟수도 기록</span>
+      <span class="go">열기 →</span>
+    </a>
+    <a class="tool" href="컴퓨터실자리표.html" style="--c:#3d5a80">
+      <span class="icon">🖥️</span>
+      <span class="name">컴퓨터실 자리표</span>
+      <span class="desc">반별 명단으로 랜덤 자리 배치, 고장 컴퓨터 표시까지</span>
+      <span class="go">열기 →</span>
+    </a>
+  </div>
+
+  <div class="section-title">🚀 학생 활동</div>
+  <div class="grid">
+    <a class="tool" href="프롬프트연습장.html" style="--c:#5b7fd9">
+      <span class="icon">✏️</span>
+      <span class="name">프롬프트 연습장</span>
+      <span class="desc">AI에게 잘 부탁하는 연습! 체크리스트로 나무 키우기</span>
+      <span class="go">열기 →</span>
+    </a>
+    <a class="tool" href="타자연습게임.html" style="--c:#f2a541">
+      <span class="icon">⌨️</span>
+      <span class="name">타자 연습 게임</span>
+      <span class="desc">떨어지는 낱말을 입력해서 펑! 한글·영어 지원</span>
+      <span class="go">열기 →</span>
+    </a>
+    <a class="tool" href="작품갤러리.html" style="--c:#e07a5f">
+      <span class="icon">🎨</span>
+      <span class="name">작품 갤러리</span>
+      <span class="desc">학생 작품 사진을 전시하고 발표 모드로 크게 보기</span>
+      <span class="go">열기 →</span>
+    </a>
+  </div>
+</main>
+
+<footer>
+  Claude와 함께 만든 수업 도구 🤝<br>
+  파일들을 같은 폴더에 두고 이 페이지(index.html)를 열면 모든 도구로 이동할 수 있어요.
+</footer>
+
+<script>
+(function () {
+  const days = ['일', '월', '화', '수', '목', '금', '토'];
+  const now = new Date();
+  document.getElementById('dateLine').textContent =
+    now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 (' + days[now.getDay()] + ') 오늘도 즐거운 수업!';
+})();
+</script>
+</body>
+</html>

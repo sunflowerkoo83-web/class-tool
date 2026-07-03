@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리 반 소음 측정기</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg1: #1d3557;
+    --bg2: #16283f;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Jua', 'Gowun Dodum', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    transition: background 0.8s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ------- start screen ------- */
+  #startScreen {
+    text-align: center;
+    padding: 24px;
+  }
+  #startScreen h1 {
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    margin-bottom: 12px;
+    letter-spacing: 2px;
+  }
+  #startScreen p {
+    font-family: 'Gowun Dodum', sans-serif;
+    opacity: 0.85;
+    font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+    margin-bottom: 36px;
+    line-height: 1.6;
+  }
+  #startBtn {
+    font-family: 'Jua', sans-serif;
+    font-size: clamp(1.2rem, 3.5vw, 1.6rem);
+    padding: 18px 52px;
+    border: none;
+    border-radius: 60px;
+    cursor: pointer;
+    background: #ffd166;
+    color: #4a3200;
+    box-shadow: 0 8px 0 #d9a83f;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  #startBtn:active {
+    transform: translateY(6px);
+    box-shadow: 0 2px 0 #d9a83f;
+  }
+  .mic-emoji {
+    font-size: clamp(3.5rem, 10vw, 5.5rem);
+    display: block;
+    margin-bottom: 18px;
+    animation: bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-14px); }
+  }
+
+  /* ------- meter screen ------- */
+  #meterScreen { display: none; width: 100%; height: 100vh; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+
+  #face {
+    font-size: clamp(6rem, 22vw, 13rem);
+    line-height: 1;
+    transition: transform 0.15s ease-out;
+    user-select: none;
+    filter: drop-shadow(0 10px 24px rgba(0,0,0,0.25));
+  }
+
+  #statusText {
+    font-size: clamp(1.8rem, 6vw, 3.6rem);
+    margin-top: 14px;
+    letter-spacing: 3px;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    text-align: center;
+    padding: 0 16px;
+  }
+
+  /* level bar */
+  #barWrap {
+    width: min(640px, 82vw);
+    height: 34px;
+    background: rgba(255,255,255,0.22);
+    border-radius: 20px;
+    margin-top: 38px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.25);
+  }
+  #barFill {
+    height: 100%;
+    width: 0%;
+    background: #fff;
+    border-radius: 20px;
+    transition: width 0.12s linear;
+  }
+  #threshMark {
+    position: absolute;
+    top: -6px;
+    bottom: -6px;
+    width: 4px;
+    background: #ffffff;
+    border-radius: 2px;
+    box-shadow: 0 0 6px rgba(0,0,0,0.4);
+  }
+
+  /* warning counter */
+  #warnBox {
+    margin-top: 26px;
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: clamp(1rem, 2.8vw, 1.3rem);
+    background: rgba(0,0,0,0.22);
+    padding: 10px 26px;
+    border-radius: 40px;
+  }
+  #warnCount { font-family: 'Jua', sans-serif; font-size: 1.3em; color: #ffd166; }
+
+  /* controls */
+  #controls {
+    position: absolute;
+    bottom: 18px;
+    left: 0; right: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 26px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.95rem;
+  }
+  .ctrl {
+    background: rgba(0,0,0,0.28);
+    border-radius: 40px;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ctrl label { opacity: 0.9; white-space: nowrap; }
+  input[type=range] { width: 130px; accent-color: #ffd166; cursor: pointer; }
+  .ctrl button {
+    font-family: 'Gowun Dodum', sans-serif;
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.6);
+    color: #fff;
+    border-radius: 30px;
+    padding: 6px 16px;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  .ctrl button:hover { background: rgba(255,255,255,0.15); }
+
+  /* red alert flash */
+  .flash::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(255,255,255,0.35);
+    animation: flashAnim 0.5s ease-out;
+    pointer-events: none;
+  }
+  @keyframes flashAnim { from { opacity: 1; } to { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mic-emoji { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+  <span class="mic-emoji">🎤</span>
+  <h1>우리 반 소음 측정기</h1>
+  <p>시작 버튼을 누르면 마이크 사용 허용 창이 떠요.<br>"허용"을 눌러 주세요!</p>
+  <button id="startBtn">측정 시작!</button>
+</div>
+
+<div id="meterScreen">
+  <div id="face">😊</div>
+  <div id="statusText">아주 조용해요</div>
+
+  <div id="barWrap">
+    <div id="barFill"></div>
+    <div id="threshMark"></div>
+  </div>
+
+  <div id="warnBox">🚨 경고 횟수: <span id="warnCount">0</span>번</div>
+
+  <div id="controls">
+    <div class="ctrl">
+      <label>🔧 민감도</label>
+      <input type="range" id="sens" min="1" max="10" value="5">
+    </div>
+    <div class="ctrl">
+      <label>📏 기준선</label>
+      <input type="range" id="thresh" min="30" max="90" value="65">
+    </div>
+    <div class="ctrl">
+      <button id="soundToggle">🔔 경고음 켜짐</button>
+    </div>
+    <div class="ctrl">
+      <button id="resetBtn">↺ 경고 초기화</button>
+    </div>
+    <div class="ctrl">
+      <button id="fsBtn">⛶ 전체화면</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const startScreen = document.getElementById('startScreen');
+  const meterScreen = document.getElementById('meterScreen');
+  const face = document.getElementById('face');
+  const statusText = document.getElementById('statusText');
+  const barFill = document.getElementById('barFill');
+  const threshMark = document.getElementById('threshMark');
+  const warnCountEl = document.getElementById('warnCount');
+  const sensInput = document.getElementById('sens');
+  const threshInput = document.getElementById('thresh');
+  const soundToggle = document.getElementById('soundToggle');
+  const resetBtn = document.getElementById('resetBtn');
+  const fsBtn = document.getElementById('fsBtn');
+
+  let audioCtx, analyser, dataArray;
+  let smooth = 0;
+  let warnCount = 0;
+  let soundOn = true;
+  let inRedZone = false;
+  let lastBeep = 0;
+
+  // color states: [bg1, bg2]
+  const STATES = {
+    quiet:  { bg1: '#2a9d68', bg2: '#1d7a4f', face: '😊', text: '아주 조용해요' },
+    normal: { bg1: '#3a86c8', bg2: '#2a6499', face: '🙂', text: '좋아요, 이 정도면 괜찮아요' },
+    warn:   { bg1: '#e9a23b', bg2: '#c77f1e', face: '😐', text: '조금 시끄러워요' },
+    loud:   { bg1: '#e05252', bg2: '#b23030', face: '😫', text: '너무 시끄러워요!' }
+  };
+
+  function setState(s) {
+    document.body.style.setProperty('--bg1', s.bg1);
+    document.body.style.setProperty('--bg2', s.bg2);
+    face.textContent = s.face;
+    statusText.textContent = s.text;
+  }
+
+  function updateThreshMark() {
+    threshMark.style.left = threshInput.value + '%';
+  }
+  threshInput.addEventListener('input', updateThreshMark);
+  updateThreshMark();
+
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔔 경고음 켜짐' : '🔕 경고음 꺼짐';
+  });
+
+  resetBtn.addEventListener('click', () => {
+    warnCount = 0;
+    warnCountEl.textContent = '0';
+  });
+
+  fsBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  function beep() {
+    if (!soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.setValueAtTime(660, now + 0.15);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.4);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.4;
+      source.connect(analyser);
+      dataArray = new Uint8Array(analyser.fftSize);
+
+      startScreen.style.display = 'none';
+      meterScreen.style.display = 'flex';
+      loop();
+    } catch (e) {
+      alert('마이크를 사용할 수 없어요. 브라우저 주소창의 🔒 아이콘에서 마이크 권한을 허용해 주세요.');
+    }
+  });
+
+  function loop() {
+    requestAnimationFrame(loop);
+    analyser.getByteTimeDomainData(dataArray);
+
+    // RMS
+    let sum = 0;
+    for (let i = 0; i < dataArray.length; i++) {
+      const v = (dataArray[i] - 128) / 128;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / dataArray.length);
+
+    // sensitivity 1~10 → gain
+    const gain = 2 + Number(sensInput.value) * 1.6;
+    let level = Math.min(100, rms * 100 * gain);
+
+    // smoothing (fast attack, slow release)
+    smooth = level > smooth ? smooth * 0.6 + level * 0.4 : smooth * 0.93 + level * 0.07;
+
+    const pct = Math.round(smooth);
+    barFill.style.width = pct + '%';
+
+    const th = Number(threshInput.value);
+
+    // face pulse with volume
+    face.style.transform = 'scale(' + (1 + smooth / 400) + ')';
+
+    if (pct >= th) {
+      setState(STATES.loud);
+      if (!inRedZone) {
+        inRedZone = true;
+        warnCount++;
+        warnCountEl.textContent = warnCount;
+        document.body.classList.remove('flash');
+        void document.body.offsetWidth;
+        document.body.classList.add('flash');
+        const now = performance.now();
+        if (now - lastBeep > 1500) { beep(); lastBeep = now; }
+      }
+    } else {
+      if (pct < th - 8) inRedZone = false; // hysteresis
+      if (pct >= th * 0.75) setState(STATES.warn);
+      else if (pct >= th * 0.4) setState(STATES.normal);
+      else setState(STATES.quiet);
+    }
+  }
+})();
+</script>
+</body>
+</html>

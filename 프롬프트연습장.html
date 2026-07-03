@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>프롬프트 연습장</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Gowun Dodum', sans-serif;
+    background: #f2f7ff;
+    min-height: 100vh;
+    color: #2b3440;
+    padding-bottom: 60px;
+  }
+
+  header {
+    background: linear-gradient(135deg, #5b7fd9, #3d5a80);
+    color: #fff;
+    padding: 26px 20px;
+    text-align: center;
+  }
+  header h1 { font-family: 'Jua', sans-serif; font-size: clamp(1.6rem, 5vw, 2.4rem); letter-spacing: 2px; }
+  header p { opacity: 0.85; margin-top: 6px; font-size: 0.95rem; }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .panel {
+    background: #fff;
+    border-radius: 18px;
+    padding: 22px 20px;
+    box-shadow: 0 4px 14px rgba(60,90,140,0.08);
+  }
+  .panel h2 {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.2rem;
+    color: #3d5a80;
+    margin-bottom: 12px;
+  }
+
+  /* ---- mission ---- */
+  #missionBox {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  #missionText {
+    flex: 1;
+    min-width: 200px;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    background: #fff8e8;
+    border: 2px dashed #f2c66d;
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  #missionBtn {
+    font-family: 'Jua', sans-serif;
+    font-size: 1rem;
+    background: #f2a541;
+    color: #5a3c00;
+    border: none;
+    border-radius: 30px;
+    padding: 12px 22px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #c77f1e;
+    transition: transform 0.1s;
+  }
+  #missionBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c77f1e; }
+
+  /* ---- write area ---- */
+  #promptInput {
+    width: 100%;
+    min-height: 140px;
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 1.1rem;
+    line-height: 1.7;
+    border: 2.5px solid #c7d3e0;
+    border-radius: 14px;
+    padding: 14px 16px;
+    resize: vertical;
+    outline: none;
+  }
+  #promptInput:focus { border-color: #5b7fd9; }
+  #charCount {
+    text-align: right;
+    font-size: 0.82rem;
+    color: #9fb0c2;
+    margin-top: 6px;
+  }
+
+  /* ---- checklist ---- */
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    background: #f4f7fb;
+    border: 2px solid transparent;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .check-item.ok {
+    background: #ecf9f0;
+    border-color: #7fd39a;
+  }
+  .check-item .mark { font-size: 1.4rem; line-height: 1.3; width: 30px; text-align: center; }
+  .check-item .txt { flex: 1; }
+  .check-item .txt b { font-family: 'Jua', sans-serif; color: #2b3440; }
+  .check-item .txt .tip { display: block; font-size: 0.85rem; color: #7a8a9d; margin-top: 3px; line-height: 1.5; }
+  .check-item.ok .txt .tip { color: #4a8a5f; }
+
+  /* ---- score ---- */
+  #scoreBox {
+    text-align: center;
+    padding: 6px 0 2px;
+  }
+  #scoreEmoji { font-size: 3.2rem; }
+  #scoreMsg {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.15rem;
+    color: #3d5a80;
+    margin-top: 6px;
+  }
+
+  /* ---- action buttons ---- */
+  #actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  #actions button {
+    flex: 1;
+    min-width: 130px;
+    font-family: 'Jua', sans-serif;
+    font-size: 1.05rem;
+    padding: 13px 0;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  #actions button:active { transform: scale(0.96); }
+  #copyBtn { background: #5b7fd9; color: #fff; box-shadow: 0 4px 0 #3d5a80; }
+  #saveBtn { background: #81b29a; color: #12331f; box-shadow: 0 4px 0 #5a8a70; }
+  #clearBtn { background: #e6ecf2; color: #55677e; box-shadow: 0 4px 0 #c3cfdb; }
+
+  /* ---- examples ---- */
+  .ex-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .ex-pair { grid-template-columns: 1fr; } }
+  .ex-card {
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 0.95rem;
+    line-height: 1.65;
+  }
+  .ex-card.bad { background: #fdf0ee; border: 2px solid #e8b3ab; }
+  .ex-card.good { background: #ecf9f0; border: 2px solid #7fd39a; }
+  .ex-card .tag {
+    font-family: 'Jua', sans-serif;
+    display: inline-block;
+    font-size: 0.85rem;
+    border-radius: 20px;
+    padding: 3px 12px;
+    margin-bottom: 8px;
+  }
+  .ex-card.bad .tag { background: #e8b3ab; color: #6b241a; }
+  .ex-card.good .tag { background: #7fd39a; color: #12331f; }
+
+  /* ---- history ---- */
+  .hist-item {
+    background: #f4f7fb;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .hist-item .stars { white-space: nowrap; }
+  .hist-item .body { flex: 1; word-break: break-all; }
+  .hist-item .del {
+    border: none; background: transparent;
+    cursor: pointer; font-size: 0.95rem; opacity: 0.5;
+  }
+  .hist-item .del:hover { opacity: 1; }
+  #histEmpty { font-size: 0.9rem; color: #9fb0c2; text-align: center; padding: 10px; }
+
+  #toast {
+    position: fixed;
+    bottom: 26px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #2b3440;
+    color: #fff;
+    font-family: 'Jua', sans-serif;
+    padding: 12px 28px;
+    border-radius: 40px;
+    transition: transform 0.3s;
+    z-index: 50;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>✏️ 프롬프트 연습장</h1>
+  <p>AI에게 잘 부탁하는 방법을 연습해 보아요!</p>
+</header>
+
+<main>
+
+  <!-- mission -->
+  <div class="panel">
+    <h2>🎯 오늘의 미션</h2>
+    <div id="missionBox">
+      <div id="missionText">미션 뽑기 버튼을 눌러 보세요!</div>
+      <button id="missionBtn">🎲 미션 뽑기</button>
+    </div>
+  </div>
+
+  <!-- write -->
+  <div class="panel">
+    <h2>📝 프롬프트 쓰기</h2>
+    <textarea id="promptInput" placeholder="여기에 AI에게 부탁할 말을 써 보세요.
+예) 두더지 잡기 게임을 만들어줘. 두더지를 클릭하면 점수가 1점씩 올라가고, 배경은 초록색 잔디밭이면 좋겠어."></textarea>
+    <div id="charCount">0자</div>
+
+    <div style="margin-top:14px">
+      <div class="check-item" id="chk-what">
+        <div class="mark">⬜</div>
+        <div class="txt">
+          <b>무엇을?</b>
+          <span class="tip">만들고 싶은 것의 이름을 말했나요? (게임, 시계, 퀴즈, 웹사이트...)</span>
+        </div>
+      </div>
+      <div class="check-item" id="chk-how">
+        <div class="mark">⬜</div>
+        <div class="txt">
+          <b>어떻게 움직여요?</b>
+          <span class="tip">규칙이나 동작을 설명했나요? ("클릭하면 ~", "맞히면 ~", "시간이 지나면 ~")</span>
+        </div>
+      </div>
+      <div class="check-item" id="chk-look">
+        <div class="mark">⬜</div>
+        <div class="txt">
+          <b>어떤 모양이에요?</b>
+          <span class="tip">색깔, 크기, 위치를 말했나요? ("배경은 파란색", "버튼은 크게", "가운데에")</span>
+        </div>
+      </div>
+      <div class="check-item" id="chk-detail">
+        <div class="mark">⬜</div>
+        <div class="txt">
+          <b>자세하게!</b>
+          <span class="tip">30자 이상 자세히 썼나요? 짧은 부탁보다 자세한 부탁이 좋아요.</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="scoreBox">
+      <div id="scoreEmoji">🌰</div>
+      <div id="scoreMsg">프롬프트를 써 보세요!</div>
+    </div>
+
+    <div id="actions">
+      <button id="copyBtn">📋 복사하기</button>
+      <button id="saveBtn">⭐ 기록에 저장</button>
+      <button id="clearBtn">지우기</button>
+    </div>
+  </div>
+
+  <!-- examples -->
+  <div class="panel">
+    <h2>🔍 비교해 보아요</h2>
+    <div class="ex-pair">
+      <div class="ex-card bad">
+        <span class="tag">아쉬운 프롬프트 😅</span>
+        게임 만들어줘
+      </div>
+      <div class="ex-card good">
+        <span class="tag">좋은 프롬프트 👍</span>
+        두더지 잡기 <b>게임</b>을 만들어줘. 구멍 9개에서 두더지가 랜덤으로 나오고, <b>클릭하면</b> 점수가 1점 올라가. 배경은 <b>초록색</b> 잔디밭이고 점수는 <b>위쪽 가운데</b>에 크게 보여줘.
+      </div>
+    </div>
+    <p style="font-size:0.88rem; color:#7a8a9d; margin-top:12px; line-height:1.6">
+      💡 차이가 보이나요? 좋은 프롬프트에는 <b>무엇을(게임)</b> + <b>어떻게(클릭하면 점수)</b> + <b>모양(초록색, 가운데, 크게)</b>이 모두 들어있어요!
+    </p>
+  </div>
+
+  <!-- history -->
+  <div class="panel">
+    <h2>⭐ 내가 쓴 프롬프트 기록</h2>
+    <div id="histList"></div>
+  </div>
+
+</main>
+
+<div id="toast">복사 완료!</div>
+
+<script>
+(function () {
+  const MISSIONS = [
+    '🐹 두더지 잡기 게임을 AI에게 설명해 보세요',
+    '⏰ 우리 반에서 쓸 멋진 시계를 부탁해 보세요',
+    '🎂 친구 생일 축하 카드를 만들어 달라고 해 보세요',
+    '🧮 구구단 퀴즈 게임을 설명해 보세요',
+    '🎨 마우스로 그림 그리는 그림판을 부탁해 보세요',
+    '🍀 오늘의 운세 뽑기를 만들어 달라고 해 보세요',
+    '✂️ 가위바위보 게임을 AI에게 설명해 보세요',
+    '🌈 무지개색으로 변하는 버튼을 부탁해 보세요',
+    '🐱 고양이를 클릭하면 소리 나는 페이지를 설명해 보세요',
+    '⭐ 별을 모으는 게임을 만들어 달라고 해 보세요',
+    '📅 우리 반 시간표 웹페이지를 부탁해 보세요',
+    '🎵 버튼을 누르면 음악이 나오는 피아노를 설명해 보세요'
+  ];
+
+  const WHAT_WORDS = /게임|시계|퀴즈|카드|그림판|버튼|페이지|웹|사이트|타이머|룰렛|뽑기|피아노|시간표|앱|프로그램|계산기|메모장|갤러리|챗봇/;
+  const HOW_WORDS = /하면|누르면|클릭|터치|맞히면|틀리면|움직|나오|올라|내려|지나면|끝나면|시작|랜덤|자동|바뀌|생기|사라지|보여|들리|점수/;
+  const LOOK_WORDS = /빨간|빨강|파란|파랑|초록|노란|노랑|보라|분홍|주황|검정|검은|하얀|하양|흰|무지개|색|크게|작게|귀엽|가운데|위에|위쪽|아래|왼쪽|오른쪽|둥근|둥글|네모|동그라|배경|글씨|모양|예쁘|멋지/;
+
+  const input = document.getElementById('promptInput');
+  const charCount = document.getElementById('charCount');
+  const scoreEmoji = document.getElementById('scoreEmoji');
+  const scoreMsg = document.getElementById('scoreMsg');
+
+  const LEVELS = [
+    { e: '🌰', m: '프롬프트를 써 보세요!' },
+    { e: '🌱', m: '싹이 났어요! 조금 더 자세히!' },
+    { e: '🌿', m: '자라고 있어요! 하나만 더!' },
+    { e: '🌳', m: '멋진 나무! 거의 완벽해요!' },
+    { e: '🌳✨', m: '완벽한 프롬프트! AI가 잘 알아들을 거예요!' }
+  ];
+
+  function setCheck(id, ok) {
+    const el = document.getElementById(id);
+    el.classList.toggle('ok', ok);
+    el.querySelector('.mark').textContent = ok ? '✅' : '⬜';
+    return ok ? 1 : 0;
+  }
+
+  function analyze() {
+    const t = input.value;
+    charCount.textContent = t.length + '자';
+    let score = 0;
+    score += setCheck('chk-what', WHAT_WORDS.test(t));
+    score += setCheck('chk-how', HOW_WORDS.test(t));
+    score += setCheck('chk-look', LOOK_WORDS.test(t));
+    score += setCheck('chk-detail', t.trim().length >= 30);
+    const lv = t.trim().length === 0 ? LEVELS[0] : LEVELS[score];
+    scoreEmoji.textContent = lv.e;
+    scoreMsg.textContent = lv.m;
+    return score;
+  }
+  input.addEventListener('input', analyze);
+
+  // ---- mission ----
+  let lastMission = -1;
+  document.getElementById('missionBtn').addEventListener('click', () => {
+    let i;
+    do { i = Math.floor(Math.random() * MISSIONS.length); } while (i === lastMission && MISSIONS.length > 1);
+    lastMission = i;
+    document.getElementById('missionText').textContent = MISSIONS[i];
+  });
+
+  // ---- toast ----
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  // ---- copy ----
+  document.getElementById('copyBtn').addEventListener('click', async () => {
+    const t = input.value.trim();
+    if (!t) { showToast('먼저 프롬프트를 써 보세요!'); return; }
+    try {
+      await navigator.clipboard.writeText(t);
+      showToast('복사 완료! AI에게 붙여넣어 보세요 🚀');
+    } catch (e) {
+      input.select();
+      document.execCommand('copy');
+      showToast('복사 완료!');
+    }
+  });
+
+  // ---- history ----
+  const STORE_KEY = 'promptPracticeHistory';
+  let history = [];
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) history = JSON.parse(raw);
+  } catch (e) {}
+
+  function saveHist() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(history)); } catch (e) {}
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function renderHist() {
+    const list = document.getElementById('histList');
+    if (history.length === 0) {
+      list.innerHTML = '<div id="histEmpty">아직 기록이 없어요. 잘 쓴 프롬프트를 저장해 보세요!</div>';
+      return;
+    }
+    list.innerHTML = history.map((h, i) => `
+      <div class="hist-item">
+        <span class="stars">${'⭐'.repeat(h.score)}${'☆'.repeat(4 - h.score)}</span>
+        <span class="body">${esc(h.text)}</span>
+        <button class="del" data-i="${i}" title="삭제">🗑️</button>
+      </div>`).join('');
+  }
+
+  document.getElementById('histList').addEventListener('click', (e) => {
+    const btn = e.target.closest('.del');
+    if (!btn) return;
+    history.splice(Number(btn.dataset.i), 1);
+    saveHist(); renderHist();
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const t = input.value.trim();
+    if (!t) { showToast('먼저 프롬프트를 써 보세요!'); return; }
+    const score = analyze();
+    history.unshift({ text: t, score });
+    if (history.length > 30) history.length = 30;
+    saveHist(); renderHist();
+    showToast('기록에 저장했어요 ⭐');
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    input.value = '';
+    analyze();
+    input.focus();
+  });
+
+  analyze();
+  renderHist();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리 반 작품 갤러리</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Gowun Dodum', sans-serif;
+    background: #f6f1e7;
+    min-height: 100vh;
+    color: #3a3226;
+  }
+
+  /* ---------- header ---------- */
+  header {
+    background: #1d3557;
+    color: #fff;
+    padding: 26px 20px 22px;
+    text-align: center;
+  }
+  header h1 {
+    font-family: 'Jua', sans-serif;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    letter-spacing: 2px;
+  }
+  header p { opacity: 0.8; margin-top: 6px; font-size: 0.95rem; }
+
+  /* ---------- toolbar ---------- */
+  #toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: #fffdf8;
+    border-bottom: 2px dashed #d9cfb8;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  #toolbar input[type=text], #toolbar select {
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.95rem;
+    padding: 9px 14px;
+    border: 2px solid #d9cfb8;
+    border-radius: 30px;
+    background: #fff;
+    outline: none;
+  }
+  #toolbar input[type=text]:focus, #toolbar select:focus { border-color: #e07a5f; }
+  #searchInput { width: min(220px, 45vw); }
+
+  .tbtn {
+    font-family: 'Jua', sans-serif;
+    font-size: 0.98rem;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .tbtn:active { transform: scale(0.95); }
+  #addBtn { background: #e07a5f; color: #fff; box-shadow: 0 4px 0 #b55a42; }
+  #presentBtn { background: #3d5a80; color: #fff; box-shadow: 0 4px 0 #2b4160; }
+  .tbtn.ghost {
+    background: transparent;
+    border: 2px solid #c9bd9f;
+    color: #6b604a;
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.88rem;
+    padding: 8px 16px;
+  }
+
+  /* ---------- gallery grid ---------- */
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 20px;
+    padding: 26px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px 18px 16px;
+    box-shadow: 0 3px 0 #e3d9c3, 0 8px 18px rgba(90,70,40,0.08);
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 8px solid var(--cardColor, #e07a5f);
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 3px 0 #e3d9c3, 0 14px 26px rgba(90,70,40,0.14); }
+
+  .card .emoji { font-size: 2.6rem; line-height: 1; }
+  .card .photo {
+    width: calc(100% + 36px);
+    margin: -8px -18px 4px;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    cursor: zoom-in;
+    background: #f0e9d8;
+  }
+
+  /* ---------- lightbox ---------- */
+  #lightbox {
+    position: fixed; inset: 0;
+    background: rgba(20,16,8,0.9);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  #lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  #lightboxCap {
+    color: #fff;
+    font-family: 'Jua', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 1px;
+  }
+  .card .work-title {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.2rem;
+    color: #2b2417;
+    word-break: keep-all;
+  }
+  .card .student {
+    font-size: 0.92rem;
+    color: #7a6f58;
+  }
+  .card .desc {
+    font-size: 0.88rem;
+    color: #55503f;
+    line-height: 1.5;
+    flex: 1;
+    word-break: keep-all;
+  }
+  .card .session-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: #f0e9d8;
+    color: #6b604a;
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .card .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .card .open-link {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    font-family: 'Jua', sans-serif;
+    font-size: 0.95rem;
+    background: var(--cardColor, #e07a5f);
+    color: #fff;
+    padding: 9px 0;
+    border-radius: 30px;
+  }
+  .card .mini {
+    border: none;
+    background: #f0e9d8;
+    border-radius: 30px;
+    width: 38px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .card .mini:hover { background: #e3d9c3; }
+
+  #emptyMsg {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 70px 20px;
+    color: #a3987d;
+  }
+  #emptyMsg .big { font-size: 3.5rem; margin-bottom: 14px; }
+  #emptyMsg p { font-size: 1.05rem; line-height: 1.7; }
+
+  /* ---------- modal ---------- */
+  #modalBg {
+    position: fixed; inset: 0;
+    background: rgba(40,32,18,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 16px;
+  }
+  #modal {
+    background: #fffdf8;
+    border-radius: 20px;
+    padding: 28px 26px;
+    width: min(460px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  #modal h2 { font-family: 'Jua', sans-serif; color: #2b2417; margin-bottom: 18px; }
+  #modal label {
+    display: block;
+    font-size: 0.88rem;
+    color: #7a6f58;
+    margin: 14px 0 5px;
+  }
+  #modal input[type=text], #modal input[type=url], #modal textarea, #modal select {
+    width: 100%;
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 1rem;
+    padding: 10px 14px;
+    border: 2px solid #d9cfb8;
+    border-radius: 12px;
+    outline: none;
+    background: #fff;
+  }
+  #modal input:focus, #modal textarea:focus { border-color: #e07a5f; }
+  #modal textarea { resize: vertical; min-height: 60px; }
+
+  .emoji-row, .color-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .emoji-opt {
+    font-size: 1.5rem;
+    background: #fff;
+    border: 2px solid #d9cfb8;
+    border-radius: 12px;
+    width: 46px; height: 46px;
+    cursor: pointer;
+  }
+  .emoji-opt.sel { border-color: #e07a5f; background: #fdeee8; }
+  .color-opt {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+  }
+  .color-opt.sel { border-color: #3a3226; }
+
+  #modalBtns { display: flex; gap: 10px; margin-top: 24px; }
+  #modalBtns button {
+    flex: 1;
+    font-family: 'Jua', sans-serif;
+    font-size: 1.05rem;
+    padding: 12px 0;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+  }
+  #saveBtn { background: #e07a5f; color: #fff; box-shadow: 0 4px 0 #b55a42; }
+  #cancelBtn { background: #eee5d2; color: #6b604a; }
+
+  /* ---------- presentation mode ---------- */
+  #presentOverlay {
+    position: fixed; inset: 0;
+    background: linear-gradient(160deg, #1d3557, #16283f);
+    color: #fff;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    text-align: center;
+    padding: 30px;
+  }
+  #pEmoji { font-size: clamp(5rem, 16vmin, 9rem); }
+  #pTitle { font-family: 'Jua', sans-serif; font-size: clamp(2rem, 7vmin, 4rem); margin-top: 16px; letter-spacing: 2px; }
+  #pStudent { font-size: clamp(1.1rem, 3.5vmin, 1.6rem); opacity: 0.85; margin-top: 10px; }
+  #pDesc { font-size: clamp(0.95rem, 2.6vmin, 1.2rem); opacity: 0.75; margin-top: 14px; max-width: 640px; line-height: 1.7; }
+  #pOpen {
+    margin-top: 30px;
+    font-family: 'Jua', sans-serif;
+    font-size: 1.25rem;
+    background: #ffd166;
+    color: #4a3200;
+    text-decoration: none;
+    padding: 14px 46px;
+    border-radius: 60px;
+    box-shadow: 0 6px 0 #d9a83f;
+  }
+  #pNav {
+    position: absolute;
+    bottom: 26px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 0.95rem;
+  }
+  #pNav button {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.1rem;
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: #fff;
+    border-radius: 30px;
+    padding: 10px 26px;
+    cursor: pointer;
+  }
+  #pNav button:hover { background: rgba(255,255,255,0.3); }
+  #pClose {
+    position: absolute;
+    top: 20px; right: 24px;
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: #fff;
+    font-size: 1.1rem;
+    border-radius: 30px;
+    padding: 8px 20px;
+    cursor: pointer;
+    font-family: 'Gowun Dodum', sans-serif;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎨 우리 반 작품 갤러리</h1>
+  <p>친구들이 만든 멋진 작품을 구경해 보세요!</p>
+</header>
+
+<div id="toolbar">
+  <button class="tbtn" id="addBtn">＋ 작품 올리기</button>
+  <input type="text" id="searchInput" placeholder="🔍 이름이나 작품 검색">
+  <select id="sessionFilter">
+    <option value="">전체 차시</option>
+  </select>
+  <button class="tbtn" id="presentBtn">🎬 발표 모드</button>
+  <button class="tbtn ghost" id="exportBtn">💾 내보내기</button>
+  <button class="tbtn ghost" id="importBtn">📂 가져오기</button>
+  <input type="file" id="importFile" accept=".json" style="display:none">
+</div>
+
+<div id="grid"></div>
+
+<!-- add/edit modal -->
+<div id="modalBg">
+  <div id="modal">
+    <h2 id="modalTitle">작품 올리기</h2>
+    <label>학생 이름 *</label>
+    <input type="text" id="fName" placeholder="예) 김하늘">
+    <label>작품 제목 *</label>
+    <input type="text" id="fTitle" placeholder="예) 두더지 잡기 게임">
+    <label>작품 사진 (스크린샷이나 찍은 사진)</label>
+    <input type="file" id="fPhoto" accept="image/*">
+    <div id="photoPreviewWrap" style="display:none; margin-top:8px;">
+      <img id="photoPreview" alt="미리보기" style="width:100%; border-radius:12px; border:2px solid #d9cfb8;">
+    </div>
+    <label>차시</label>
+    <select id="fSession">
+      <option value="">선택 안 함</option>
+    </select>
+    <label>한 줄 소개</label>
+    <textarea id="fDesc" placeholder="예) 두더지를 클릭하면 점수가 올라가요!"></textarea>
+    <label>작품 아이콘</label>
+    <div class="emoji-row" id="emojiRow"></div>
+    <label>카드 색깔</label>
+    <div class="color-row" id="colorRow"></div>
+    <div id="modalBtns">
+      <button id="cancelBtn">취소</button>
+      <button id="saveBtn">저장!</button>
+    </div>
+  </div>
+</div>
+
+<!-- presentation mode -->
+<div id="presentOverlay">
+  <button id="pClose">✕ 닫기</button>
+  <div id="pEmoji">🎮</div>
+  <div id="pTitle"></div>
+  <div id="pStudent"></div>
+  <div id="pDesc"></div>
+  <div id="pNav">
+    <button id="pPrev">← 이전</button>
+    <span id="pCount"></span>
+    <button id="pNext">다음 →</button>
+  </div>
+</div>
+
+<!-- lightbox -->
+<div id="lightbox">
+  <img id="lightboxImg" alt="작품 사진">
+  <div id="lightboxCap"></div>
+</div>
+
+<script>
+(function () {
+  const EMOJIS = ['🎮','🌈','🚀','🐱','🍀','⚽','🎵','🤖','🌟','🍩','🦖','🎨'];
+  const COLORS = ['#e07a5f','#3d5a80','#81b29a','#f2a541','#9b5de5','#ef476f'];
+  const SESSIONS = Array.from({length: 14}, (_, i) => (i + 1) + '차시');
+  const STORE_KEY = 'classGalleryWorks';
+
+  let works = [];
+  let editingId = null;
+  let selEmoji = EMOJIS[0];
+  let selColor = COLORS[0];
+  let pIndex = 0;
+  let pList = [];
+  let currentPhoto = ''; // base64 사진 데이터
+
+  // ---- 사진을 작게 압축해서 저장 (브라우저 저장 용량 아끼기) ----
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const MAX = 900;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) {
+          const r = Math.min(MAX / w, MAX / h);
+          w = Math.round(w * r);
+          h = Math.round(h * r);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(); };
+      img.src = url;
+    });
+  }
+
+  const fPhoto = document.getElementById('fPhoto');
+  const photoPreviewWrap = document.getElementById('photoPreviewWrap');
+  const photoPreview = document.getElementById('photoPreview');
+  fPhoto.addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      currentPhoto = await compressImage(f);
+      photoPreview.src = currentPhoto;
+      photoPreviewWrap.style.display = 'block';
+    } catch (err) {
+      alert('사진을 읽을 수 없어요. 다른 사진으로 해볼까요?');
+    }
+  });
+
+  // ---- storage (localStorage가 안 되는 환경이면 메모리로만 동작) ----
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) works = JSON.parse(raw);
+    } catch (e) { /* 미리보기 환경 등 */ }
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(works)); } catch (e) {}
+  }
+
+  // ---- setup selects ----
+  const sessionFilter = document.getElementById('sessionFilter');
+  const fSession = document.getElementById('fSession');
+  SESSIONS.forEach(s => {
+    sessionFilter.insertAdjacentHTML('beforeend', `<option value="${s}">${s}</option>`);
+    fSession.insertAdjacentHTML('beforeend', `<option value="${s}">${s}</option>`);
+  });
+
+  // ---- emoji / color pickers ----
+  const emojiRow = document.getElementById('emojiRow');
+  const colorRow = document.getElementById('colorRow');
+  EMOJIS.forEach(em => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'emoji-opt';
+    b.textContent = em;
+    b.addEventListener('click', () => { selEmoji = em; refreshPickers(); });
+    emojiRow.appendChild(b);
+  });
+  COLORS.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'color-opt';
+    b.style.background = c;
+    b.addEventListener('click', () => { selColor = c; refreshPickers(); });
+    colorRow.appendChild(b);
+  });
+  function refreshPickers() {
+    [...emojiRow.children].forEach(b => b.classList.toggle('sel', b.textContent === selEmoji));
+    [...colorRow.children].forEach((b, i) => b.classList.toggle('sel', COLORS[i] === selColor));
+  }
+
+  // ---- render ----
+  const grid = document.getElementById('grid');
+  const searchInput = document.getElementById('searchInput');
+
+  function filtered() {
+    const q = searchInput.value.trim().toLowerCase();
+    const ses = sessionFilter.value;
+    return works.filter(w =>
+      (!ses || w.session === ses) &&
+      (!q || w.name.toLowerCase().includes(q) || w.title.toLowerCase().includes(q))
+    );
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function render() {
+    const list = filtered();
+    grid.innerHTML = '';
+    if (list.length === 0) {
+      grid.innerHTML = `
+        <div id="emptyMsg">
+          <div class="big">🖼️</div>
+          <p>아직 작품이 없어요.<br>위의 <b>＋ 작품 올리기</b> 버튼으로 첫 작품을 전시해 보세요!</p>
+        </div>`;
+      return;
+    }
+    list.forEach(w => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.setProperty('--cardColor', w.color);
+      card.innerHTML = `
+        ${w.session ? `<span class="session-badge">${esc(w.session)}</span>` : ''}
+        ${w.photo
+          ? `<img class="photo" src="${w.photo}" alt="${esc(w.title)}" data-view="${w.id}">`
+          : `<div class="emoji">${w.emoji}</div>`}
+        <div class="work-title">${esc(w.title)}</div>
+        <div class="student">👤 ${esc(w.name)}</div>
+        <div class="desc">${esc(w.desc)}</div>
+        <div class="actions">
+          ${w.photo
+            ? `<button class="open-link" style="border:none;cursor:pointer" data-view="${w.id}">크게 보기</button>`
+            : `<span class="open-link" style="opacity:0.4">사진 없음</span>`}
+          <button class="mini" data-act="edit" data-id="${w.id}" title="수정">✏️</button>
+          <button class="mini" data-act="del" data-id="${w.id}" title="삭제">🗑️</button>
+        </div>`;
+      grid.appendChild(card);
+    });
+  }
+
+  grid.addEventListener('click', (e) => {
+    const viewEl = e.target.closest('[data-view]');
+    if (viewEl) {
+      const w = works.find(x => x.id === viewEl.dataset.view);
+      if (w && w.photo) openLightbox(w);
+      return;
+    }
+    const btn = e.target.closest('.mini');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const w = works.find(x => x.id === id);
+    if (!w) return;
+    if (btn.dataset.act === 'del') {
+      if (confirm(`"${w.title}" 작품을 삭제할까요?`)) {
+        works = works.filter(x => x.id !== id);
+        save(); render();
+      }
+    } else {
+      openModal(w);
+    }
+  });
+
+  searchInput.addEventListener('input', render);
+  sessionFilter.addEventListener('change', render);
+
+  // ---- modal ----
+  const modalBg = document.getElementById('modalBg');
+  function openModal(w) {
+    editingId = w ? w.id : null;
+    document.getElementById('modalTitle').textContent = w ? '작품 수정하기' : '작품 올리기';
+    document.getElementById('fName').value = w ? w.name : '';
+    document.getElementById('fTitle').value = w ? w.title : '';
+    document.getElementById('fSession').value = w ? w.session : '';
+    document.getElementById('fDesc').value = w ? w.desc : '';
+    currentPhoto = w ? (w.photo || '') : '';
+    fPhoto.value = '';
+    if (currentPhoto) {
+      photoPreview.src = currentPhoto;
+      photoPreviewWrap.style.display = 'block';
+    } else {
+      photoPreviewWrap.style.display = 'none';
+    }
+    selEmoji = w ? w.emoji : EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    selColor = w ? w.color : COLORS[Math.floor(Math.random() * COLORS.length)];
+    refreshPickers();
+    modalBg.style.display = 'flex';
+    document.getElementById('fName').focus();
+  }
+  document.getElementById('addBtn').addEventListener('click', () => openModal(null));
+  document.getElementById('cancelBtn').addEventListener('click', () => modalBg.style.display = 'none');
+  modalBg.addEventListener('click', (e) => { if (e.target === modalBg) modalBg.style.display = 'none'; });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const name = document.getElementById('fName').value.trim();
+    const title = document.getElementById('fTitle').value.trim();
+    if (!name || !title) { alert('학생 이름과 작품 제목은 꼭 적어 주세요!'); return; }
+
+    const data = {
+      name, title,
+      photo: currentPhoto,
+      session: document.getElementById('fSession').value,
+      desc: document.getElementById('fDesc').value.trim(),
+      emoji: selEmoji,
+      color: selColor
+    };
+
+    if (editingId) {
+      const w = works.find(x => x.id === editingId);
+      Object.assign(w, data);
+    } else {
+      works.unshift({ id: 'w' + Date.now(), ...data });
+    }
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(works));
+    } catch (e) {
+      alert('저장 공간이 가득 찼어요! 💾 내보내기로 백업한 뒤 오래된 작품을 삭제해 주세요.\n(작품은 화면에는 남아있지만 새로고침하면 사라질 수 있어요)');
+    }
+    render();
+    modalBg.style.display = 'none';
+  });
+
+  // ---- export / import ----
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(works, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '작품갤러리_백업.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const arr = JSON.parse(reader.result);
+        if (!Array.isArray(arr)) throw new Error();
+        works = arr;
+        save(); render();
+        alert('가져오기 완료! 작품 ' + arr.length + '개를 불러왔어요.');
+      } catch (err) {
+        alert('파일을 읽을 수 없어요. 내보내기로 만든 JSON 파일인지 확인해 주세요.');
+      }
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+
+  // ---- lightbox ----
+  const lightbox = document.getElementById('lightbox');
+  function openLightbox(w) {
+    document.getElementById('lightboxImg').src = w.photo;
+    document.getElementById('lightboxCap').textContent = w.title + ' — ' + w.name;
+    lightbox.style.display = 'flex';
+  }
+  lightbox.addEventListener('click', () => lightbox.style.display = 'none');
+
+  // ---- presentation mode ----
+  const presentOverlay = document.getElementById('presentOverlay');
+  function showP(i) {
+    if (pList.length === 0) return;
+    pIndex = (i + pList.length) % pList.length;
+    const w = pList[pIndex];
+    const pEmoji = document.getElementById('pEmoji');
+    if (w.photo) {
+      pEmoji.innerHTML = '<img src="' + w.photo + '" alt="" style="max-width:min(80vw,640px); max-height:48vh; border-radius:16px; box-shadow:0 10px 36px rgba(0,0,0,0.45);">';
+    } else {
+      pEmoji.textContent = w.emoji;
+    }
+    document.getElementById('pTitle').textContent = w.title;
+    document.getElementById('pStudent').textContent = '만든 사람: ' + w.name + (w.session ? ' · ' + w.session : '');
+    document.getElementById('pDesc').textContent = w.desc;
+    document.getElementById('pCount').textContent = (pIndex + 1) + ' / ' + pList.length;
+  }
+  document.getElementById('presentBtn').addEventListener('click', () => {
+    pList = filtered();
+    if (pList.length === 0) { alert('보여줄 작품이 아직 없어요!'); return; }
+    presentOverlay.style.display = 'flex';
+    showP(0);
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+  document.getElementById('pClose').addEventListener('click', () => {
+    presentOverlay.style.display = 'none';
+    if (document.fullscreenElement) document.exitFullscreen();
+  });
+  document.getElementById('pPrev').addEventListener('click', () => showP(pIndex - 1));
+  document.getElementById('pNext').addEventListener('click', () => showP(pIndex + 1));
+  document.addEventListener('keydown', (e) => {
+    if (presentOverlay.style.display !== 'flex') return;
+    if (e.key === 'ArrowLeft') showP(pIndex - 1);
+    if (e.key === 'ArrowRight') showP(pIndex + 1);
+    if (e.key === 'Escape') document.getElementById('pClose').click();
+  });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
